@@ -1,0 +1,85 @@
+#!/usr/bin/env node
+
+import { Command } from "commander";
+import {
+  CreateFleetCommand,
+  CreateFleetHandler,
+} from "./src/App/commands/CreateFleet.js";
+import {
+  LocalizeVehicleCommand,
+  LocalizeVehicleHandler,
+} from "./src/App/commands/LocalizeVehicle.js";
+import {
+  RegisterVehicleCommand,
+  RegisterVehicleHandler,
+} from "./src/App/commands/RegisterVehicle.js";
+import { DomainError } from "./src/Domain/errors.js";
+import { SqliteFleetRepository } from "./src/Infra/SqliteFleetRepository.js";
+
+function createRepository() {
+  return SqliteFleetRepository.fromFile(
+    process.env.FLEET_DATABASE_PATH || `${process.cwd()}/.fleet.sqlite`,
+  );
+}
+
+async function withRepository(action) {
+  const repository = createRepository();
+
+  try {
+    await action(repository);
+  } finally {
+    repository.close();
+  }
+}
+
+function fail(error) {
+  const message =
+    error instanceof DomainError ? error.message : error.stack || error.message;
+  console.error(message);
+  process.exitCode = 1;
+}
+
+const program = new Command();
+
+program.name("fleet").description("Vehicle fleet parking management CLI");
+
+program
+  .command("create")
+  .argument("<userId>")
+  .action((userId) =>
+    withRepository(async (repository) => {
+      const fleetId = await new CreateFleetHandler(repository).handle(
+        new CreateFleetCommand(userId),
+      );
+      console.log(fleetId);
+    }).catch(fail),
+  );
+
+program
+  .command("register-vehicle")
+  .argument("<fleetId>")
+  .argument("<vehiclePlateNumber>")
+  .action((fleetId, vehiclePlateNumber) =>
+    withRepository(async (repository) => {
+      await new RegisterVehicleHandler(repository).handle(
+        new RegisterVehicleCommand(fleetId, vehiclePlateNumber),
+      );
+    }).catch(fail),
+  );
+
+program
+  .command("localize-vehicle")
+  .argument("<fleetId>")
+  .argument("<vehiclePlateNumber>")
+  .argument("<lat>")
+  .argument("<lng>")
+  .argument("[alt]")
+  .action((fleetId, vehiclePlateNumber, lat, lng, alt) =>
+    withRepository(async (repository) => {
+      await new LocalizeVehicleHandler(repository).handle(
+        new LocalizeVehicleCommand(fleetId, vehiclePlateNumber, lat, lng, alt),
+      );
+    }).catch(fail),
+  );
+
+await program.parseAsync();

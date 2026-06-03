@@ -1,0 +1,10 @@
+import { fizzBuzzUntil } from "./src/FizzBuzz/fizzBuzz.js";
+
+const limit = Number(process.argv[2]);
+
+try {
+  console.log(fizzBuzzUntil(limit).join("\n"));
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
+}

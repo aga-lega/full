@@ -1,0 +1,23 @@
+{
+  "name": "backend-test",
+  "version": "1.0.0",
+  "description": "Backend kata solutions in JavaScript",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "test": "cucumber-js && node --test test/*.test.js",
+    "lint": "eslint .",
+    "format": "prettier --write ."
+  },
+  "dependencies": {
+    "commander": "^12.1.0"
+  },
+  "devDependencies": {
+    "@cucumber/cucumber": "^12.9.0",
+    "eslint": "^9.13.0",
+    "prettier": "^3.3.3"
+  }
+}
